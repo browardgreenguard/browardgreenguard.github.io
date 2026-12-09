@@ -59,7 +59,7 @@ def log(cfg, img, preds, species, verdict):
     path = config.path(cfg["log_path"])
     new = not os.path.exists(path)
     (best, conf), second = preds[0], (preds[1] if len(preds) > 1 else ("", 0.0))
-    with open(path, "a", newline="") as f:
+    with open(path, "a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=LOG_FIELDS)
         if new:
             w.writeheader()

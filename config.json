@@ -10,7 +10,7 @@
 
   "photos": {
     "place": "Broward County",
-    "fallback_place": "Florida",
+    "fallback_place": "Florida, US",
     "per_species": 150,
     "licenses": ["cc0", "cc-by", "cc-by-nc"]
   },

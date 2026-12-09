@@ -1,0 +1,106 @@
+{
+  "trained": "2026-11-06T16:20:55",
+  "epochs": 20,
+  "unfrozen_conv_layers": 3,
+  "photos": {
+    "air_potato": 2571,
+    "australian_pine": 2691,
+    "beautyberry": 2700,
+    "boston_fern": 881,
+    "brazilian_pepper": 5900,
+    "cabbage_palm": 2535,
+    "carolina_wild_petunia": 2502,
+    "carrotwood": 5620,
+    "cocoplum": 2621,
+    "coontie": 2502,
+    "dune_sunflower": 2557,
+    "earleaf_acacia": 5064,
+    "firebush": 2751,
+    "gumbo_limbo": 5622,
+    "melaleuca": 5605,
+    "mexican_petunia": 2644,
+    "old_world_climbing_fern": 2518,
+    "other": 5000,
+    "red_mangrove": 2619,
+    "saw_palmetto": 2542,
+    "schefflera": 5590,
+    "sea_grape": 2902,
+    "shoebutton_ardisia": 2521,
+    "tuberous_sword_fern": 5726,
+    "wedelia": 2700,
+    "wild_coffee": 2582
+  },
+  "val_photos": 17903,
+  "species_accuracy": 0.805,
+  "native_vs_invasive_accuracy": 0.879,
+  "per_class_accuracy": {
+    "air_potato": 0.817,
+    "australian_pine": 0.901,
+    "beautyberry": 0.919,
+    "boston_fern": 0.443,
+    "brazilian_pepper": 0.744,
+    "cabbage_palm": 0.882,
+    "carolina_wild_petunia": 0.934,
+    "carrotwood": 0.68,
+    "cocoplum": 0.865,
+    "coontie": 0.924,
+    "dune_sunflower": 0.941,
+    "earleaf_acacia": 0.827,
+    "firebush": 0.887,
+    "gumbo_limbo": 0.744,
+    "melaleuca": 0.813,
+    "mexican_petunia": 0.911,
+    "old_world_climbing_fern": 0.857,
+    "other": 0.409,
+    "red_mangrove": 0.838,
+    "saw_palmetto": 0.86,
+    "schefflera": 0.815,
+    "sea_grape": 0.843,
+    "shoebutton_ardisia": 0.877,
+    "tuberous_sword_fern": 0.764,
+    "wedelia": 0.937,
+    "wild_coffee": 0.93
+  },
+  "top_mixups": [
+    {
+      "actual": "tuberous_sword_fern",
+      "predicted": "boston_fern",
+      "count": 186
+    },
+    {
+      "actual": "carrotwood",
+      "predicted": "brazilian_pepper",
+      "count": 95
+    },
+    {
+      "actual": "boston_fern",
+      "predicted": "tuberous_sword_fern",
+      "count": 77
+    },
+    {
+      "actual": "brazilian_pepper",
+      "predicted": "carrotwood",
+      "count": 73
+    },
+    {
+      "actual": "earleaf_acacia",
+      "predicted": "melaleuca",
+      "count": 57
+    },
+    {
+      "actual": "melaleuca",
+      "predicted": "earleaf_acacia",
+      "count": 52
+    },
+    {
+      "actual": "other",
+      "predicted": "cocoplum",
+      "count": 48
+    },
+    {
+      "actual": "gumbo_limbo",
+      "predicted": "carrotwood",
+      "count": 48
+    }
+  ]
+}

@@ -13,6 +13,7 @@ models/alexnet_plants.pt to the Pi afterwards.
     python train.py --site      # also write docs/results.json for the website
 """
 import argparse
+import csv
 import json
 import os
 from collections import Counter
@@ -28,16 +29,38 @@ from model import build_alexnet, eval_tf, train_tf
 MIN_PER_CLASS = 10
 
 
-def split_indices(targets, val_frac, seed=0):
-    """Per-class split so every species shows up in validation."""
+def photo_groups(samples):
+    """Observation each photo came from, so photos of the same plant stay together."""
+    obs = {}
+    path = config.path("data/attributions.csv")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8", errors="replace") as f:
+            obs = {r["file"]: r["observation"] for r in csv.DictReader(f)}
+    names = ["/".join(p.replace("\\", "/").split("/")[-2:]) for p, _ in samples]
+    return [obs.get(n) or n for n in names]
+
+
+def split_indices(targets, groups, val_frac, seed=0):
+    """Per-class split so every species shows up in validation. All photos of one
+    observation go to the same side: a close-up in validation of a plant whose
+    other photo is in training would make the accuracy look better than it is."""
     g = torch.Generator().manual_seed(seed)
     train_idx, val_idx = [], []
     for c in sorted(set(targets)):
-        idx = [i for i, t in enumerate(targets) if t == c]
-        idx = [idx[i] for i in torch.randperm(len(idx), generator=g)]
-        n_val = max(1, round(len(idx) * val_frac))
-        val_idx += idx[:n_val]
-        train_idx += idx[n_val:]
+        by_group = {}
+        for i, t in enumerate(targets):
+            if t == c:
+                by_group.setdefault(groups[i], []).append(i)
+        keys = sorted(by_group)
+        keys = [keys[i] for i in torch.randperm(len(keys), generator=g)]
+        n_val = max(1, round(sum(len(v) for v in by_group.values()) * val_frac))
+        taken = 0
+        for k in keys:
+            if taken < n_val:
+                val_idx += by_group[k]
+                taken += len(by_group[k])
+            else:
+                train_idx += by_group[k]
     return train_idx, val_idx
 
 
@@ -59,8 +82,16 @@ def main():
     ap.add_argument("--val", type=float, default=0.2, help="fraction of photos held out for validation")
     ap.add_argument("--unfreeze-last-conv", action="store_true",
                     help="also retrain AlexNet's last conv layer (better with 100+ photos per species)")
-    ap.add_argument("--no-pretrained", action="store_true", help="skip ImageNet weights (testing only)")
+    ap.add_argument("--unfreeze-convs", type=int, default=0,
+                    help="retrain this many of AlexNet's last conv layers (1-5)")
+    ap.add_argument("--cosine", action="store_true",
+                    help="lower the learning rate smoothly toward 0 by the last epoch")
+    ap.add_argument("--no-pretrained",action="store_true", help="skip ImageNet weights (testing only)")
     ap.add_argument("--site", action="store_true", help="write docs/results.json for the website")
+    ap.add_argument("--resume", action="store_true",
+                    help="continue from models/train_checkpoint.pt if it is from the same run")
+    ap.add_argument("--workers", type=int, default=2,
+                    help="processes that load photos (0 uses the least memory, but is slower)")
     args = ap.parse_args()
     cfg = config.load()
     species = config.load_species(cfg)
@@ -86,20 +117,40 @@ def main():
     if missing:
         print(f"Note: no photos yet for {missing}; the model won't know them.")
 
-    train_idx, val_idx = split_indices(train_set.targets, args.val)
+    train_idx, val_idx = split_indices(train_set.targets, photo_groups(train_set.samples), args.val)
     # Balance the classes: iNaturalist has far more Brazilian pepper photos than coontie photos.
     weights = [1.0 / counts[train_set.targets[i]] for i in train_idx]
     sampler = WeightedRandomSampler(weights, num_samples=len(train_idx), replacement=True)
-    train_dl = DataLoader(Subset(train_set, train_idx), batch_size=args.batch, sampler=sampler, num_workers=2)
-    val_dl = DataLoader(Subset(val_set, val_idx), batch_size=args.batch, num_workers=2)
+    train_dl = DataLoader(Subset(train_set, train_idx), batch_size=args.batch, sampler=sampler, num_workers=args.workers)
+    val_dl = DataLoader(Subset(val_set, val_idx), batch_size=args.batch, num_workers=args.workers)
     print(f"{len(classes)} classes, {len(train_idx)} training / {len(val_idx)} validation photos")
 
     net = build_alexnet(len(classes), pretrained=not args.no_pretrained,
-                        unfreeze_last_conv=args.unfreeze_last_conv)
+                        unfreeze_last_conv=args.unfreeze_last_conv, unfreeze_convs=args.unfreeze_convs)
     opt = torch.optim.Adam([p for p in net.parameters() if p.requires_grad], lr=args.lr)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs) if args.cosine else None
     loss_fn = torch.nn.CrossEntropyLoss()
     best_acc, best_state, best_conf = -1.0, None, None
-    for ep in range(args.epochs):
+
+    # A checkpoint after every epoch, so a run that gets interrupted can pick up where it stopped.
+    ckpt_path = config.path("models/train_checkpoint.pt")
+    run_args = {k: v for k, v in vars(args).items() if k not in ("resume", "site", "workers")}
+    run_id = {"classes": classes, "args": run_args, "train_photos": len(train_idx), "val_photos": len(val_idx)}
+    start = 0
+    if args.resume and os.path.exists(ckpt_path):
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        if ckpt["run"] == run_id:
+            net.load_state_dict(ckpt["model"])
+            opt.load_state_dict(ckpt["optimizer"])
+            if sched and ckpt["scheduler"]:
+                sched.load_state_dict(ckpt["scheduler"])
+            best_acc, best_state, best_conf = ckpt["best_acc"], ckpt["best_state"], ckpt["best_conf"]
+            start = ckpt["epoch"]
+            print(f"Resuming after epoch {start}/{args.epochs} (best so far {best_acc:.0%})")
+        else:
+            print("Checkpoint is from a different run (photos or settings changed): starting fresh")
+
+    for ep in range(start, args.epochs):
         net.train()
         total_loss = 0.0
         for x, y in train_dl:
@@ -108,12 +159,19 @@ def main():
             loss.backward()
             opt.step()
             total_loss += loss.item() * len(y)
+        if sched:
+            sched.step()
         conf = evaluate(net, val_dl, len(classes))
         acc = conf.diag().sum().item() / conf.sum().item()
         print(f"epoch {ep + 1}/{args.epochs}  loss {total_loss / len(train_idx):.3f}  val acc {acc:.0%}")
         if acc > best_acc:
             best_acc, best_conf = acc, conf
             best_state = {k: v.clone() for k, v in net.state_dict().items()}
+        os.makedirs(os.path.dirname(ckpt_path), exist_ok=True)
+        torch.save({"run": run_id, "epoch": ep + 1, "model": net.state_dict(), "optimizer": opt.state_dict(),
+                    "scheduler": sched.state_dict() if sched else None,
+                    "best_acc": best_acc, "best_state": best_state, "best_conf": best_conf}, ckpt_path + ".tmp")
+        os.replace(ckpt_path + ".tmp", ckpt_path)  # a stop mid-save never leaves a broken checkpoint
 
     # Native vs. invasive accuracy matters more than exact species: calling a native
     # sea grape "cocoplum" is harmless, calling it "Brazilian pepper" is not.
@@ -129,6 +187,7 @@ def main():
     results = {
         "trained": datetime.now().isoformat(timespec="seconds"),
         "epochs": args.epochs,
+        "unfrozen_conv_layers": max(args.unfreeze_convs, 1 if args.unfreeze_last_conv else 0),
         "photos": {c: counts[i] for i, c in enumerate(classes)},
         "val_photos": len(val_idx),
         "species_accuracy": round(best_acc, 3),
@@ -144,11 +203,13 @@ def main():
     out = config.path(cfg["model"]["weights_path"])
     os.makedirs(os.path.dirname(out), exist_ok=True)
     torch.save({"state_dict": best_state, "classes": classes}, out)
-    with open(config.path("models/results.json"), "w") as f:
+    with open(config.path("models/results.json"), "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
     print(f"Saved {out} and models/results.json")
+    if os.path.exists(ckpt_path):
+        os.remove(ckpt_path)
     if args.site:
-        with open(config.path("docs/results.json"), "w") as f:
+        with open(config.path("docs/results.json"), "w", encoding="utf-8") as f:
             json.dump(results, f, indent=2)
         print("Wrote docs/results.json (commit it to show results on the website)")
 

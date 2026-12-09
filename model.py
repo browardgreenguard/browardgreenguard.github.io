@@ -32,13 +32,17 @@ train_tf = transforms.Compose([
 ])
 
 
-def build_alexnet(num_classes, pretrained=True, unfreeze_last_conv=False):
+CONV_LAYERS = [0, 3, 6, 8, 10]  # positions of AlexNet's 5 conv layers in net.features
+
+
+def build_alexnet(num_classes, pretrained=True, unfreeze_last_conv=False, unfreeze_convs=0):
     weights = models.AlexNet_Weights.IMAGENET1K_V1 if pretrained else None
     net = models.alexnet(weights=weights)
     for p in net.features.parameters():
         p.requires_grad = False
-    if unfreeze_last_conv:
-        for p in net.features[10].parameters():  # conv5
+    n = max(unfreeze_convs, 1 if unfreeze_last_conv else 0)
+    for i in CONV_LAYERS[len(CONV_LAYERS) - n:] if n else []:
+        for p in net.features[i].parameters():
             p.requires_grad = True
     net.classifier[6] = nn.Linear(4096, num_classes)
     return net

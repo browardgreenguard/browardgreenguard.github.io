@@ -1,0 +1,53 @@
+{
+  "trained": "2026-11-06T16:20:55",
+  "bytes": 64553127,
+  "parts": [
+    "plant_model_1.bin",
+    "plant_model_2.bin",
+    "plant_model_3.bin"
+  ],
+  "classes": [
+    "air_potato",
+    "australian_pine",
+    "beautyberry",
+    "boston_fern",
+    "brazilian_pepper",
+    "cabbage_palm",
+    "carolina_wild_petunia",
+    "carrotwood",
+    "cocoplum",
+    "coontie",
+    "dune_sunflower",
+    "earleaf_acacia",
+    "firebush",
+    "gumbo_limbo",
+    "melaleuca",
+    "mexican_petunia",
+    "old_world_climbing_fern",
+    "other",
+    "red_mangrove",
+    "saw_palmetto",
+    "schefflera",
+    "sea_grape",
+    "shoebutton_ardisia",
+    "tuberous_sword_fern",
+    "wedelia",
+    "wild_coffee"
+  ],
+  "input": "image",
+  "output": "logits",
+  "size": 224,
+  "resize": 256,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "min_confidence": 0.55,
+  "top_k": 3
+}

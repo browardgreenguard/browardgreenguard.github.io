@@ -10,11 +10,11 @@ def path(rel):
 
 
 def load(config_file="config.json"):
-    with open(path(config_file)) as f:
+    with open(path(config_file), encoding="utf-8") as f:
         return json.load(f)
 
 
 def load_species(cfg):
     """Returns {id: species dict}. The same file feeds the website (docs/species.json)."""
-    with open(path(cfg["species_file"])) as f:
+    with open(path(cfg["species_file"]), encoding="utf-8") as f:
         return {s["id"]: s for s in json.load(f)["species"]}

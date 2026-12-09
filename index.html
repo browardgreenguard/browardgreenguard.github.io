@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Broward Plant ID</title>
-<meta name="description" content="A Raspberry Pi, a webcam and AlexNet that tell native Broward County plants from invasive ones.">
+<title>Broward Green Guard · Native or invasive? Check a Broward County plant</title>
+<meta name="description" content="Take a photo of a Broward County plant and find out if it's native or invasive. AlexNet, retrained on 25 local plants; runs on your phone or a Raspberry Pi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=Public+Sans:ital,wght@0,400;0,600;1,400&display=swap">
@@ -14,14 +14,16 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#">Broward Plant ID</a>
+    <a class="brand" href="#">Broward Green Guard</a>
     <nav aria-label="Sections">
+      <a href="identify.html"><strong>Check a plant</strong></a>
       <a href="#how">How it works</a>
       <a href="#species">Species</a>
       <a href="#lookalikes">Lookalikes</a>
       <a href="#results">Results</a>
+      <a href="#training">Training</a>
       <a href="#build">Build one</a>
-      <a href="https://github.com/Nick-48-85/broward-plant-id">Code</a>
+      <a href="https://github.com/browardgreenguard/browardgreenguard.github.io">Code</a>
     </nav>
   </div>
 </header>
@@ -30,13 +32,14 @@
   <div class="hero">
     <div class="wrap">
       <div>
-        <p class="eyebrow">Raspberry Pi · webcam · AlexNet · Broward County, FL</p>
+        <p class="eyebrow">Your phone or a Raspberry Pi · AlexNet · Broward County, FL</p>
         <h1>Is it <span class="n">native</span> or <span class="i">invasive</span>?</h1>
-        <p class="lede">Point a webcam at a plant and a Raspberry Pi tells you what it is, whether it belongs in
-          South Florida, and how to double-check. Built on AlexNet, retrained on 25 plants you
+        <p class="lede">Take a photo of a plant, or upload one from your phone, and find out what it is, whether it
+          belongs in South Florida, and how to double-check. Built on AlexNet, retrained on 25 plants you
           actually run into in Broward County yards, parks and canal banks.</p>
         <div class="cta">
-          <a class="btn primary" href="https://github.com/Nick-48-85/broward-plant-id">View the code</a>
+          <a class="btn primary" href="identify.html">Check a plant</a>
+          <a class="btn" href="https://github.com/browardgreenguard/browardgreenguard.github.io">View the code</a>
           <a class="btn" href="#build">Build your own</a>
         </div>
       </div>
@@ -63,23 +66,24 @@ Point the camera at a plant and press Enter...
       <h2>How it works</h2>
       <p class="prose">AlexNet is the convolutional neural network that won the 2012 ImageNet challenge. It already
         knows how to see edges, veins, leaf shapes and textures from 1.2 million everyday photos. This
-        project keeps those layers and retrains only the last part of the network to name Broward plants,
-        which is why a few hundred photos per species is enough and why it can run on a Raspberry Pi.</p>
+        project keeps its first two layers as they are and retrains the last three convolutional layers and the
+        classifier to name Broward plants, using about 89,000 photos. The same model runs in your phone's
+        browser on the <a href="identify.html">Check a plant</a> page, or on a Raspberry Pi with a webcam.</p>
       <ol class="steps">
         <li>
           <h3>Collect photos</h3>
-          <p><code>fetch_photos.py</code> downloads research-grade, Creative Commons photos from iNaturalist,
-            Broward County first, then the rest of Florida. <code>collect.py</code> adds your own webcam shots.</p>
+          <p><code>fetch_photos.py</code> downloads research-grade, Creative Commons photos from iNaturalist
+            and GBIF, Broward County first, with up to 5 angles of each plant (whole plant, leaves, flowers, fruit).</p>
         </li>
         <li>
           <h3>Fine-tune AlexNet</h3>
-          <p><code>train.py</code> freezes AlexNet's convolutional layers, retrains its classifier on the
-            25 species, balances rare and common plants, and keeps the best epoch.</p>
+          <p><code>train.py</code> retrains AlexNet's last three convolutional layers and its classifier on the
+            25 species plus an "other" class, balances rare and common plants, and keeps the best epoch.</p>
         </li>
         <li>
           <h3>Snap a plant</h3>
-          <p><code>identify.py</code> grabs a webcam frame on the Pi, resizes it to 224 × 224 and runs it
-            through the network in about a second.</p>
+          <p>Take or upload a photo on the <a href="identify.html">Check a plant</a> page, or let the Pi grab a
+            webcam frame. It's resized to 224 × 224 and run through the network in about a second.</p>
         </li>
         <li>
           <h3>Native or invasive</h3>
@@ -128,6 +132,37 @@ Point the camera at a plant and press Enter...
     </div>
   </section>
 
+  <section id="training">
+    <div class="wrap">
+      <h2>How it was trained</h2>
+      <p class="prose">AlexNet, pretrained on ImageNet, fine-tuned for 20 epochs with its last three convolutional
+        layers and classifier retrained and a learning rate that eases off toward the end. It learned from
+        about 89,000 research-grade photos from iNaturalist and GBIF observers, with up to 5 angles of each
+        plant, and was tested on 17,903 photos of plants it never saw in training. All photos of one plant stay
+        on the same side, so the test isn't flattered by close-ups of plants it already knows.</p>
+      <h3 style="margin-top:1.5rem">Getting better, round by round</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Round</th><th>What changed</th><th>Species accuracy</th><th>Plants at 80%+</th></tr></thead>
+          <tbody>
+            <tr><td>2</td><td>More iNaturalist photos</td><td>75%</td><td>10 of 26</td></tr>
+            <tr><td>5</td><td>Up to 3 angles per plant, worldwide photos, stricter test</td><td>76%</td><td>14 of 26</td></tr>
+            <tr><td>6</td><td>Retrained 3 conv layers instead of 1</td><td>82%</td><td>17 of 26</td></tr>
+            <tr><td>7</td><td>Up to 5 angles per plant for the weakest plants</td><td>80%</td><td>19 of 26</td></tr>
+            <tr><td><strong>8</strong></td><td><strong>More photos for the weakest plants (the model in use)</strong></td><td><strong>80.5%</strong></td><td><strong>20 of 26</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 style="margin-top:1.5rem">Known weak spots</h3>
+      <ul class="plain">
+        <li><strong>Tuberous sword fern and Boston fern</strong> look almost the same in photos. They're told apart
+          by the roots: round, potato-like tubers mean tuberous sword fern (invasive).</li>
+        <li><strong>Brazilian pepper, carrotwood and gumbo limbo</strong> get mixed up with each other.</li>
+        <li><strong>Plants not on the list</strong> ("other") are often forced into the closest match.</li>
+      </ul>
+    </div>
+  </section>
+
   <section id="build">
     <div class="wrap">
       <h2>Build one</h2>
@@ -159,7 +194,7 @@ python train.py --epochs 15 --site</pre>
 scp models/alexnet_plants.pt pi@plantid.local:~/broward-plant-id/models/
 source venv/bin/activate
 python identify.py</pre>
-          <p>Full instructions are in the <a href="https://github.com/Nick-48-85/broward-plant-id#readme">README</a>.</p>
+          <p>Full instructions are in the <a href="https://github.com/browardgreenguard/browardgreenguard.github.io#readme">README</a>.</p>
         </div>
       </div>
     </div>
@@ -169,8 +204,8 @@ python identify.py</pre>
     <div class="wrap"><div class="prose">
       <h2>What it can't do</h2>
       <ul class="limits">
-        <li><strong>It only knows the 25 plants on its list.</strong> Anything else gets forced into the closest
-          match, unless you train the optional "other" class from random Broward plants.</li>
+        <li><strong>It only knows the 25 plants on its list.</strong> It also learned an "other" class from random
+          Broward plants, but it still often forces an unknown plant into the closest match.</li>
         <li><strong>Some differences are invisible to a camera.</strong> Native Boston fern and invasive tuberous
           sword fern differ mostly by tubers on the roots. Treat those results as "check the roots".</li>
         <li><strong>It's a helper, not an authority.</strong> Confirm an ID before removing anything, and never
@@ -189,8 +224,9 @@ python identify.py</pre>
       <li><a href="https://regionalconservation.org/beta/nfyn/">Institute for Regional Conservation, Natives for Your Neighborhood</a></li>
       <li><a href="https://florida.plantatlas.usf.edu/">Atlas of Florida Plants</a></li>
     </ul>
-    <p>Training photos come from <a href="https://www.inaturalist.org/">iNaturalist</a> observers under Creative
-      Commons licenses; credits for every photo are kept in <code>data/attributions.csv</code>.</p>
+    <p>Training photos come from <a href="https://www.inaturalist.org/">iNaturalist</a> and
+      <a href="https://www.gbif.org/">GBIF</a> observers under Creative Commons licenses; credits for every photo
+      are kept in <code>data/attributions.csv</code>.</p>
   </div>
 </footer>
 

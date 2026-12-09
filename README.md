@@ -1,4 +1,6 @@
-# Broward Plant ID (Raspberry Pi + webcam + AlexNet)
+# Broward Green Guard (phone or Raspberry Pi + AlexNet)
+
+Native or invasive? Check a Broward County plant.
 
 Point a webcam at a plant and a Raspberry Pi tells you whether it is **native** to
 South Florida or **invasive**, which species it most likely is, and how to
@@ -11,7 +13,9 @@ INVASIVE Brazilian pepper (Schinus terebinthifolia)  91%  FISC Category I
   Also possible: Carrotwood 5%, Cocoplum 2%
 ```
 
-Project website: https://mariana11campos-netizen.github.io/broward-plant-id/ (served from `docs/`).
+Project website: https://browardgreenguard.github.io/
+(check a plant from your phone: https://browardgreenguard.github.io/identify.html).
+The site's files are kept in `docs/` here and sit at the top level of the GitHub repo.
 
 ## How it works
 
