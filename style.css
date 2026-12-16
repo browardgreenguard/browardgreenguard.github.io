@@ -232,3 +232,6 @@ footer ul { padding-left: 1.1rem; }
   .pair .vs { justify-self: start; }
   .hero { padding-block: 2rem; }
 }
+
+/* Filter buttons: hidden cards must stay hidden (.card display:flex was overriding [hidden]) */
+[hidden] { display: none !important; }
