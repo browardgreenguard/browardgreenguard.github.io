@@ -2,6 +2,10 @@
 
 Native or invasive? Check a Broward County plant.
 
+**Scan to check a plant on your phone:** [browardgreenguard.github.io/identify.html](https://browardgreenguard.github.io/identify.html)
+
+[![QR code: scan to check a plant](https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data=https%3A%2F%2Fbrowardgreenguard.github.io%2Fidentify.html)](https://browardgreenguard.github.io/identify.html)
+
 Point a webcam at a plant and a Raspberry Pi tells you whether it is **native** to
 South Florida or **invasive**, which species it most likely is, and how to
 double-check by hand.
